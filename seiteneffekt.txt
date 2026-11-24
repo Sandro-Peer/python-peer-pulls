@@ -1,0 +1,36 @@
+def mit_mwst(preise):
+    for i in range(len(preise)):
+        preise[i] = preise[i] * 1.2   # BUG: verändert die Liste des Aufrufers
+    return preise
+
+netto = [10, 20, 30]
+brutto = mit_mwst(netto)
+
+print("Netto: ", netto)    # erwartet [10, 20, 30] -> ist [12.0, 24.0, 36.0]
+print("Brutto:", brutto)   # [12.0, 24.0, 36.0]
+print(netto is brutto)     # True -> es ist dasselbe Objekt
+
+fix:
+
+def mit_mwst(preise):
+    return [p * 1.2 for p in preise]
+
+
+
+
+
+
+
+    
+oder pythonspezifisch:
+
+def anhaengen(x, liste=[]):   # die Default-Liste wird nur EINMAL angelegt
+    liste.append(x)
+    return liste
+
+print(anhaengen(1))  # [1]
+print(anhaengen(2))  # [1, 2]  <- Überraschung
+
+fix:
+
+liste = None .... if liste is None: liste = []
