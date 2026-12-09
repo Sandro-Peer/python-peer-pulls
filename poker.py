@@ -2,31 +2,47 @@ import random
 import sys
 
 
-def karten_ziehen(deckgroesse: int, handgroesse: int) -> list[int]:
-    if deckgroesse < 1 or handgroesse < 1:
-        raise ValueError("Deckgröße und Handgröße müssen mindestens 1 sein.")
-    if handgroesse > deckgroesse:
+def deck_erstellen(
+    anzahl_farben: int, anzahl_werte: int
+) -> tuple[tuple[int, int], ...]:
+    # Jede Karte ist ein Tupel (wert, farbe). Das Deck ist ein Tupel dieser Karten.
+    if anzahl_farben < 1 or anzahl_werte < 1:
+        raise ValueError("Farben und Werte müssen mindestens 1 sein.")
+    karten = []
+    for farbe in range(anzahl_farben):
+        for wert in range(anzahl_werte):
+            karten.append((wert, farbe))
+    return tuple(karten)
+
+
+def karten_ziehen(
+    deck: tuple[tuple[int, int], ...], handgroesse: int
+) -> tuple[tuple[int, int], ...]:
+    # Die Hand ist ein Tupel aus Karten. Das Deck bleibt unverändert.
+    if handgroesse < 1:
+        raise ValueError("Die Handgröße muss mindestens 1 sein.")
+    if handgroesse > len(deck):
         raise ValueError("Die Handgröße darf nicht größer als die Deckgröße sein.")
-    return random.sample(range(deckgroesse), handgroesse)
+    return tuple(random.sample(deck, handgroesse))
 
 
-def karten_werte(hand: list[int], anzahl_werte: int) -> list[int]:
+def karten_werte(hand: tuple[tuple[int, int], ...]) -> list[int]:
     werte = []
-    for karte in hand:
-        werte.append(karte % anzahl_werte)
+    for wert, _farbe in hand:
+        werte.append(wert)
     return werte
 
 
-def karten_farben(hand: list[int], anzahl_werte: int) -> list[int]:
+def karten_farben(hand: tuple[tuple[int, int], ...]) -> list[int]:
     farben = []
-    for karte in hand:
-        farben.append(karte // anzahl_werte)
+    for _wert, farbe in hand:
+        farben.append(farbe)
     return farben
 
 
-def haeufigkeiten(hand: list[int], anzahl_werte: int) -> list[int]:
+def haeufigkeiten(hand: tuple[tuple[int, int], ...]) -> list[int]:
     zaehlung: dict[int, int] = {}
-    for wert in karten_werte(hand, anzahl_werte):
+    for wert in karten_werte(hand):
         if wert in zaehlung:
             zaehlung[wert] = zaehlung[wert] + 1
         else:
@@ -34,39 +50,37 @@ def haeufigkeiten(hand: list[int], anzahl_werte: int) -> list[int]:
     return list(zaehlung.values())
 
 
-def ist_paar(hand: list[int], anzahl_werte: int, paargroesse: int) -> bool:
-    return paargroesse in haeufigkeiten(hand, anzahl_werte)
+def ist_paar(hand: tuple[tuple[int, int], ...], paargroesse: int) -> bool:
+    return paargroesse in haeufigkeiten(hand)
 
 
 def ist_zwei_paar(
-    hand: list[int],
-    anzahl_werte: int,
-    paargroesse: int,
-    anzahl_paare: int,
+    hand: tuple[tuple[int, int], ...], paargroesse: int, anzahl_paare: int
 ) -> bool:
-    return haeufigkeiten(hand, anzahl_werte).count(paargroesse) == anzahl_paare
+    return haeufigkeiten(hand).count(paargroesse) == anzahl_paare
 
 
-def ist_drilling(hand: list[int], anzahl_werte: int, drillinggroesse: int) -> bool:
-    return drillinggroesse in haeufigkeiten(hand, anzahl_werte)
+def ist_drilling(
+    hand: tuple[tuple[int, int], ...], drillinggroesse: int
+) -> bool:
+    return drillinggroesse in haeufigkeiten(hand)
 
 
-def ist_vierling(hand: list[int], anzahl_werte: int, vierlinggroesse: int) -> bool:
-    return vierlinggroesse in haeufigkeiten(hand, anzahl_werte)
+def ist_vierling(
+    hand: tuple[tuple[int, int], ...], vierlinggroesse: int
+) -> bool:
+    return vierlinggroesse in haeufigkeiten(hand)
 
 
 def ist_full_house(
-    hand: list[int],
-    anzahl_werte: int,
-    paargroesse: int,
-    drillinggroesse: int,
+    hand: tuple[tuple[int, int], ...], paargroesse: int, drillinggroesse: int
 ) -> bool:
-    werte = haeufigkeiten(hand, anzahl_werte)
+    werte = haeufigkeiten(hand)
     return paargroesse in werte and drillinggroesse in werte
 
 
-def ist_flush(hand: list[int], anzahl_werte: int) -> bool:
-    farben = karten_farben(hand, anzahl_werte)
+def ist_flush(hand: tuple[tuple[int, int], ...]) -> bool:
+    farben = karten_farben(hand)
     if not farben:
         return False
     erste = farben[0]
@@ -76,8 +90,10 @@ def ist_flush(hand: list[int], anzahl_werte: int) -> bool:
     return True
 
 
-def ist_strasse(hand: list[int], anzahl_werte: int, handgroesse: int) -> bool:
-    werte = sorted(set(karten_werte(hand, anzahl_werte)))
+def ist_strasse(
+    hand: tuple[tuple[int, int], ...], anzahl_werte: int, handgroesse: int
+) -> bool:
+    werte = sorted(set(karten_werte(hand)))
     if len(werte) != handgroesse:
         return False
 
@@ -93,16 +109,18 @@ def ist_strasse(hand: list[int], anzahl_werte: int, handgroesse: int) -> bool:
 
 
 def ist_straight_flush(
-    hand: list[int], anzahl_werte: int, handgroesse: int
+    hand: tuple[tuple[int, int], ...], anzahl_werte: int, handgroesse: int
 ) -> bool:
-    return ist_flush(hand, anzahl_werte) and ist_strasse(hand, anzahl_werte, handgroesse)
+    return ist_flush(hand) and ist_strasse(hand, anzahl_werte, handgroesse)
 
 
-def ist_royal(hand: list[int], anzahl_werte: int, handgroesse: int) -> bool:
+def ist_royal(
+    hand: tuple[tuple[int, int], ...], anzahl_werte: int, handgroesse: int
+) -> bool:
     if not ist_straight_flush(hand, anzahl_werte, handgroesse):
         return False
     oberste = set(range(anzahl_werte - handgroesse, anzahl_werte))
-    return set(karten_werte(hand, anzahl_werte)) == oberste
+    return set(karten_werte(hand)) == oberste
 
 
 def alle_kombinationen() -> list[str]:
@@ -121,7 +139,7 @@ def alle_kombinationen() -> list[str]:
 
 
 def beste_kombination(
-    hand: list[int],
+    hand: tuple[tuple[int, int], ...],
     anzahl_werte: int,
     handgroesse: int,
     paargroesse: int,
@@ -133,43 +151,36 @@ def beste_kombination(
         return "Royal Flush"
     if ist_straight_flush(hand, anzahl_werte, handgroesse):
         return "Straight Flush"
-    if ist_vierling(hand, anzahl_werte, vierlinggroesse):
+    if ist_vierling(hand, vierlinggroesse):
         return "Vierling"
-    if ist_full_house(hand, anzahl_werte, paargroesse, drillinggroesse):
+    if ist_full_house(hand, paargroesse, drillinggroesse):
         return "Full House"
-    if ist_flush(hand, anzahl_werte):
+    if ist_flush(hand):
         return "Flush"
     if ist_strasse(hand, anzahl_werte, handgroesse):
         return "Straße"
-    if ist_drilling(hand, anzahl_werte, drillinggroesse):
+    if ist_drilling(hand, drillinggroesse):
         return "Drilling"
-    if ist_zwei_paar(hand, anzahl_werte, paargroesse, anzahl_paare):
+    if ist_zwei_paar(hand, paargroesse, anzahl_paare):
         return "Zwei Paare"
-    if ist_paar(hand, anzahl_werte, paargroesse):
+    if ist_paar(hand, paargroesse):
         return "Paar"
     return "Höchste Karte"
 
 
 def karte_anzeigen(
-    karte: int,
-    anzahl_werte: int,
-    wert_namen: list[str],
-    farben: list[str],
+    karte: tuple[int, int], wert_namen: list[str], farben: list[str]
 ) -> str:
-    wert = wert_namen[karte % anzahl_werte]
-    farbe = farben[karte // anzahl_werte]
-    return f"{wert} {farbe}"
+    wert, farbe = karte
+    return f"{wert_namen[wert]} {farben[farbe]}"
 
 
 def hand_anzeigen(
-    hand: list[int],
-    anzahl_werte: int,
-    wert_namen: list[str],
-    farben: list[str],
+    hand: tuple[tuple[int, int], ...], wert_namen: list[str], farben: list[str]
 ) -> None:
     print("Deine Karten:")
     for karte in hand:
-        print(karte_anzeigen(karte, anzahl_werte, wert_namen, farben))
+        print(karte_anzeigen(karte, wert_namen, farben))
 
 
 def anteil_prozent(anzahl: int, gesamt: int, prozent_basis: int) -> float:
@@ -180,7 +191,7 @@ def anteil_prozent(anzahl: int, gesamt: int, prozent_basis: int) -> float:
 
 def simuliere(
     runden: int,
-    deckgroesse: int,
+    deck: tuple[tuple[int, int], ...],
     handgroesse: int,
     anzahl_werte: int,
     paargroesse: int,
@@ -193,7 +204,7 @@ def simuliere(
         zaehler[name] = 0
 
     for _ in range(runden):
-        hand = karten_ziehen(deckgroesse, handgroesse)
+        hand = karten_ziehen(deck, handgroesse)
         name = beste_kombination(
             hand,
             anzahl_werte,
@@ -205,6 +216,40 @@ def simuliere(
         )
         zaehler[name] = zaehler[name] + 1
     return zaehler
+
+
+def vergleichstabelle(
+    ergebnis: dict[str, int],
+    runden: int,
+    literatur_anzahl: dict[str, int],
+    literatur_gesamt: int,
+    prozent_basis: int,
+    nachkommastellen: int,
+) -> None:
+    kopf = (
+        f"{'Kombination':<16}"
+        f"{'Anzahl':>10}"
+        f"{'Meine %':>12}"
+        f"{'Real %':>12}"
+        f"{'Differenz':>12}"
+    )
+    print(kopf)
+    print("-" * len(kopf))
+    for name in alle_kombinationen():
+        anzahl = ergebnis[name]
+        tatsaechlich = anteil_prozent(anzahl, runden, prozent_basis)
+        real = anteil_prozent(literatur_anzahl[name], literatur_gesamt, prozent_basis)
+        tatsaechlich_text = f"{tatsaechlich:.{nachkommastellen}f}"
+        real_text = f"{real:.{nachkommastellen}f}"
+        differenz = float(tatsaechlich_text) - float(real_text)
+        differenz_text = f"{differenz:+.{nachkommastellen}f}"
+        print(
+            f"{name:<16}"
+            f"{anzahl:>10}"
+            f"{tatsaechlich_text:>12}"
+            f"{real_text:>12}"
+            f"{differenz_text:>12}"
+        )
 
 
 def main() -> None:
@@ -256,6 +301,10 @@ def main() -> None:
             if name not in literatur_anzahl:
                 raise ValueError(f"Kein Literaturwert für {name}.")
 
+        deck = deck_erstellen(anzahl_farben, anzahl_werte)
+        if len(deck) != deckgroesse:
+            raise ValueError("Die Deckgröße passt nicht zu Farben und Werten.")
+
         eingabe = input(f"Anzahl der Spiele [{standard_runden}]: ").strip()
         if eingabe == "":
             runden = standard_runden
@@ -267,31 +316,20 @@ def main() -> None:
         if runden < 1:
             raise ValueError("Die Anzahl der Spiele muss mindestens 1 sein.")
 
-        beispiel = karten_ziehen(deckgroesse, handgroesse)
-        hand_anzeigen(beispiel, anzahl_werte, wert_namen, farben)
+        beispiel = karten_ziehen(deck, handgroesse)
+        hand_anzeigen(beispiel, wert_namen, farben)
 
         # Ternärer Operator über ein Dictionary: True/False wird zu einem Text.
         ja_nein = {True: "ja", False: "nein"}
         checks = [
-            ("Paar", ist_paar(beispiel, anzahl_werte, paargroesse)),
-            (
-                "Zwei Paare",
-                ist_zwei_paar(beispiel, anzahl_werte, paargroesse, anzahl_paare),
-            ),
-            ("Drilling", ist_drilling(beispiel, anzahl_werte, drillinggroesse)),
-            ("Vierling", ist_vierling(beispiel, anzahl_werte, vierlinggroesse)),
-            (
-                "Full House",
-                ist_full_house(
-                    beispiel, anzahl_werte, paargroesse, drillinggroesse
-                ),
-            ),
-            ("Flush", ist_flush(beispiel, anzahl_werte)),
+            ("Paar", ist_paar(beispiel, paargroesse)),
+            ("Zwei Paare", ist_zwei_paar(beispiel, paargroesse, anzahl_paare)),
+            ("Drilling", ist_drilling(beispiel, drillinggroesse)),
+            ("Vierling", ist_vierling(beispiel, vierlinggroesse)),
+            ("Full House", ist_full_house(beispiel, paargroesse, drillinggroesse)),
+            ("Flush", ist_flush(beispiel)),
             ("Straße", ist_strasse(beispiel, anzahl_werte, handgroesse)),
-            (
-                "Straight Flush",
-                ist_straight_flush(beispiel, anzahl_werte, handgroesse),
-            ),
+            ("Straight Flush", ist_straight_flush(beispiel, anzahl_werte, handgroesse)),
             ("Royal Flush", ist_royal(beispiel, anzahl_werte, handgroesse)),
         ]
         print("Einzelchecks, die sich überlappen können:")
@@ -311,7 +349,7 @@ def main() -> None:
 
         ergebnis = simuliere(
             runden,
-            deckgroesse,
+            deck,
             handgroesse,
             anzahl_werte,
             paargroesse,
@@ -321,32 +359,24 @@ def main() -> None:
         )
 
         print()
-        print(f"Simulation: {runden} Spiele, Deck {deckgroesse}, Hand {handgroesse}")
+        print(f"Ergebnis nach {runden} Spielen, Deck {len(deck)}, Hand {handgroesse}")
         print("Gezählt wird die beste Kombination jeder Hand.")
-        vergleiche = deckgroesse == literatur_deck and handgroesse == literatur_hand
-        if vergleiche:
-            print(f"{'Kombination':<16}{'Anzahl':>8}{'Simulation':>12}{'Literatur':>12}")
-        for name in alle_kombinationen():
-            anzahl = ergebnis[name]
-            prozent = anteil_prozent(anzahl, runden, prozent_basis)
-            if vergleiche:
-                erwartet = anteil_prozent(
-                    literatur_anzahl[name], literatur_gesamt, prozent_basis
-                )
-                # Ternärer Operator über ein Tupel: False -> 0, True -> 1.
-                # Verglichen werden die angezeigten Stellen, nicht die Rohwerte.
-                simuliert_text = f"{prozent:.{nachkommastellen}f}"
-                literatur_text = f"{erwartet:.{nachkommastellen}f}"
-                lage = ("unter oder gleich", "darüber")[
-                    float(simuliert_text) > float(literatur_text)
-                ]
-                print(
-                    f"{name:<16}{anzahl:8}{simuliert_text:>11} %"
-                    f"{literatur_text:>11} %  {lage}"
-                )
-            else:
-                simuliert_text = f"{prozent:.{nachkommastellen}f}"
-                print(f"{name:<16}{anzahl:8}{simuliert_text:>11} %")
+        if len(deck) == literatur_deck and handgroesse == literatur_hand:
+            print("Differenz = tatsächlich - real, in Prozentpunkten")
+            vergleichstabelle(
+                ergebnis,
+                runden,
+                literatur_anzahl,
+                literatur_gesamt,
+                prozent_basis,
+                nachkommastellen,
+            )
+        else:
+            print("Für diese Deck- oder Handgröße gibt es keine Literaturwerte.")
+            for name in alle_kombinationen():
+                prozent = anteil_prozent(ergebnis[name], runden, prozent_basis)
+                prozent_text = f"{prozent:.{nachkommastellen}f}"
+                print(f"{name:<16}{ergebnis[name]:>8}{prozent_text:>11} %")
     except ValueError as fehler:
         print(f"Eingabe ungültig: {fehler}")
         sys.exit(1)
